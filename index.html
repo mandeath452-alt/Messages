@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Instagram Chat Viewer</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background:#0f172a;
+color:white;
+display:flex;
+height:100vh;
+}
+
+#sidebar{
+width:320px;
+background:#1e293b;
+overflow:auto;
+padding:10px;
+border-right:2px solid #334155;
+}
+
+#chatArea{
+flex:1;
+display:flex;
+flex-direction:column;
+}
+
+#chatHeader{
+padding:15px;
+background:#1e293b;
+border-bottom:2px solid #334155;
+font-size:18px;
+}
+
+#messages{
+flex:1;
+overflow:auto;
+padding:20px;
+}
+
+.chatItem{
+background:#334155;
+padding:10px;
+margin-bottom:6px;
+border-radius:6px;
+cursor:pointer;
+}
+
+.chatItem:hover{
+background:#475569;
+}
+
+.message{
+max-width:70%;
+padding:10px;
+margin:6px 0;
+border-radius:10px;
+background:#334155;
+}
+
+#topBar{
+padding:10px;
+border-bottom:2px solid #334155;
+display:flex;
+gap:10px;
+}
+
+input{
+padding:8px;
+border:none;
+border-radius:6px;
+flex:1;
+}
+
+.uploadLabel{
+display:block;
+background:#3b82f6;
+padding:10px;
+border-radius:6px;
+text-align:center;
+cursor:pointer;
+margin-bottom:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="sidebar">
+
+<label class="uploadLabel">
+Upload Chat HTML
+<input type="file" id="fileInput" multiple accept=".html" style="display:none">
+</label>
+
+<div id="chatList"></div>
+
+</div>
+
+
+<div id="chatArea">
+
+<div id="topBar">
+
+<input id="searchBox" placeholder="Search message..." oninput="searchMessage()">
+
+</div>
+
+<div id="chatHeader">
+Select chat
+</div>
+
+<div id="messages"></div>
+
+</div>
+
+
+<script>
+
+let chats={}
+let currentChat=null
+
+document.getElementById("fileInput").addEventListener("change",function(e){
+
+let files=e.target.files
+
+for(let file of files){
+
+let reader=new FileReader()
+
+reader.onload=function(){
+
+parseHTML(file.name,reader.result)
+
+}
+
+reader.readAsText(file)
+
+}
+
+})
+
+
+function parseHTML(filename,html){
+
+let parser=new DOMParser()
+
+let doc=parser.parseFromString(html,"text/html")
+
+let rows=[...doc.querySelectorAll("div")]
+
+let messages=[]
+
+rows.forEach(r=>{
+
+let text=r.innerText.trim()
+
+if(text.length>1){
+
+messages.push(text)
+
+}
+
+})
+
+let name=filename.replace(".html","")
+
+chats[name]=messages
+
+renderChatList()
+
+}
+
+
+function renderChatList(){
+
+let list=document.getElementById("chatList")
+
+list.innerHTML=""
+
+for(let name in chats){
+
+let div=document.createElement("div")
+
+div.className="chatItem"
+
+div.innerText=name
+
+div.onclick=()=>openChat(name)
+
+list.appendChild(div)
+
+}
+
+}
+
+
+function openChat(name){
+
+currentChat=name
+
+document.getElementById("chatHeader").innerText=name
+
+renderMessages(chats[name])
+
+}
+
+
+function renderMessages(msgs){
+
+let box=document.getElementById("messages")
+
+box.innerHTML=""
+
+msgs.forEach(m=>{
+
+let div=document.createElement("div")
+
+div.className="message"
+
+div.innerText=m
+
+box.appendChild(div)
+
+})
+
+}
+
+
+function searchMessage(){
+
+if(!currentChat)return
+
+let query=document.getElementById("searchBox").value.toLowerCase()
+
+let msgs=chats[currentChat]
+
+let filtered=msgs.filter(m=>m.toLowerCase().includes(query))
+
+renderMessages(filtered)
+
+}
+
+</script>
+
+</body>
+</html>
